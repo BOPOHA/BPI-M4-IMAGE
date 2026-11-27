@@ -23,3 +23,20 @@ private keyrings; no package database initialization or host install is needed.
 This build used config/example.yaml. Configure personal SSH keys before
 building an operator-specific image. Hardware boot remains unqualified; no
 physical device was flashed. Flashing and readback are operator-only.
+
+Bash/jq migration validation, 2026-11-27
+
+All 25 Bash regression checks passed. Live COPR and Fedora refresh helpers were
+exercised against temporary locks; the committed package lock stayed unchanged.
+`make check` and a complete `make image` passed using config/example.json.
+The new image contains the same 192 RPMs, provisioning, layout, root UUID and
+boot payload hashes as the earlier image. RPM verification and installed
+inventory comparison produced empty difference reports. Filesystem metadata
+makes the complete raw image hash differ between assemblies.
+
+Current image SHA256:
+a6c657ed2adf1a3bbd686d59b63a3e27c3ab76f42b463878a1ff4e066ce43bb6
+Bytes: 2416967680
+See IMAGE-BASH-BUILD-2026-11-27.json for the complete replacement-tooling build
+manifest and PYTHON-REMOVAL.md for the tooling review and config migration.
+No hardware was flashed or boot-tested.

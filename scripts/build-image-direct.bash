@@ -68,7 +68,7 @@ trap 'exit 143' TERM
 exec > >(tee "$report/build.log") 2>&1
 lock=$(jq -er .lock "$request")
 [[ $(sha256sum "$lock" | cut -d ' ' -f 1) == "$(jq -r .lock_sha256 "$request")" ]] || die 'Lock changed; regenerate the image request.'
-python3 -m bpi_image.release_lock "$lock"
+./scripts/validate-release-lock.bash "$lock"
 [[ $(jq -r .config.preset "$request") == "$profile" ]] || die 'Request profile mismatch.'
 [[ $boot_mode == spi && $profile == server ]] || die 'Only the versioned Server image is supported.'
 jq -n --slurpfile request "$request" --slurpfile lock "$lock" -f scripts/image-manifest.jq >"$manifest"
@@ -96,7 +96,8 @@ key_sha=$(jq -er .copr.key_sha256 "$manifest")
 curl --silent --show-error --fail --location --proto '=https' --proto-redir '=https' -o "$scratch/copr.asc" "$key_url"
 printf '%s  %s\n' "$key_sha" "$scratch/copr.asc" | sha256sum --check --status || die 'COPR key hash differs.'
 cp "$scratch/copr.asc" cache/keys/copr.asc
-python3 -c 'from pathlib import Path; from bpi_image.common import verify_key, FEDORA_FPR; verify_key(Path("cache/keys/fedora-45.asc"), FEDORA_FPR)'
+fedora_fpr=$(gpg --batch --no-options --show-keys --with-colons cache/keys/fedora-45.asc | awk -F: '$1=="fpr" && !found {print $10; found=1}')
+[[ $fedora_fpr == 4F50A6114CD5C6976A7F1179655A4B02F577861E ]] || die 'Unexpected Fedora signing key.'
 for origin in fedora copr; do
     mkdir "$scratch/rpmdb-$origin"
     key=cache/keys/copr.asc
