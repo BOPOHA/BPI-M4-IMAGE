@@ -50,10 +50,10 @@ def lock_release(path, builds):
     validate(lock)
     # Lock only signed artifacts, independently from the Fedora trust database.
     import tempfile
-    with tempfile.TemporaryDirectory() as t:
+    (ROOT/'work').mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=ROOT/'work') as t:
         temp=Path(t);keyfile=temp/'copr.asc';keyfile.write_bytes(key)
         db=temp/'db';db.mkdir()
-        subprocess.run(['rpm','--dbpath',db,'--initdb'],check=True)
         subprocess.run(['rpm','--dbpath',db,'--import',keyfile],check=True)
         for p in packages:
             output=subprocess.check_output(['rpmkeys','--dbpath',db,'--checksig',ROOT/'cache/rpms'/p['filename']],text=True)

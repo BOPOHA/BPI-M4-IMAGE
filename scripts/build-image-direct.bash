@@ -83,7 +83,7 @@ while IFS=$'\t' read -r filename url digest; do
             url=https://ciscobinary.openh264.org/$filename
         fi
         mkdir -p cache/rpms
-        curl --fail --location --proto '=https' --proto-redir '=https' --retry 3 -o "$path.part" "$url"
+        curl --silent --show-error --fail --location --proto '=https' --proto-redir '=https' --retry 3 -o "$path.part" "$url"
         printf '%s  %s\n' "$digest" "$path.part" | sha256sum --check --status || die 'Downloaded RPM hash differs.'
         mv "$path.part" "$path"
     fi
@@ -93,7 +93,7 @@ mkdir -p cache/keys
 key_url=$(jq -er .copr.key_url "$manifest")
 key_sha=$(jq -er .copr.key_sha256 "$manifest")
 [[ $key_url == https://* && $key_sha =~ ^[0-9a-f]{64}$ ]] || die 'COPR HTTPS key URL and pinned hash required.'
-curl --fail --location --proto '=https' --proto-redir '=https' -o "$scratch/copr.asc" "$key_url"
+curl --silent --show-error --fail --location --proto '=https' --proto-redir '=https' -o "$scratch/copr.asc" "$key_url"
 printf '%s  %s\n' "$key_sha" "$scratch/copr.asc" | sha256sum --check --status || die 'COPR key hash differs.'
 cp "$scratch/copr.asc" cache/keys/copr.asc
 python3 -c 'from pathlib import Path; from bpi_image.common import verify_key, FEDORA_FPR; verify_key(Path("cache/keys/fedora-45.asc"), FEDORA_FPR)'
@@ -101,7 +101,6 @@ for origin in fedora copr; do
     mkdir "$scratch/rpmdb-$origin"
     key=cache/keys/copr.asc
     [[ $origin != fedora ]] || key=cache/keys/fedora-45.asc
-    rpm --dbpath "$scratch/rpmdb-$origin" --initdb
     rpm --dbpath "$scratch/rpmdb-$origin" --import "$key"
     filter='.project_packages[].path'
     [[ $origin != fedora ]] || filter='.inputs.packages[].filename | "cache/rpms/" + .'

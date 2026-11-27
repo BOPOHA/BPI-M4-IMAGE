@@ -4,6 +4,7 @@ Copyright (c) 2026 Anatolii Vorona.
 Applies only to these independently authored files:
   docs/EXTRACTION.md
   docs/BOOT-CONTRACT.md
+  bpi_image/fedora_lock.py
   bpi_image/copr_lock.py
   bpi_image/release_lock.py
   tests/test_release_lock.py

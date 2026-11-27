@@ -21,3 +21,9 @@ The refresh verifies public API success, native chroot, exact RPM identities and
 COPR signatures before updating the lock. Optional devel and Media packages
 remain outside the default image. Fedora refresh must separately review its
 complete runtime closure and pin signed package URLs/hashes.
+
+If Fedora update mirrors retire pinned RPM URLs, `python3 -m bpi_image.fedora_lock`
+selects stable signed Koji archive URLs. Package identities, hashes and the
+Fedora trust anchor stay unchanged; image verification rejects any different
+bytes. This refresh changes only image runtime locations, never kernel source
+pins. It requires ordinary network/Python tools, without Mock or compilers.

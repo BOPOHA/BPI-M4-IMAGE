@@ -12,9 +12,14 @@ Preserve useful artifacts outside the checkout first.
 
 See [boot contract](docs/BOOT-CONTRACT.md), [extraction](docs/EXTRACTION.md),
 [approved plan](docs/REPOSITORY-SPLIT.md) and [provenance](docs/PROVENANCE.md).
-Native COPR publication and new hardware qualification are pending; no migrated
-artifact inherits hardware qualification automatically.
+Native Server COPR packages are published and the independent image build
+passed. New hardware qualification remains pending; see docs/VALIDATION.md.
 
 Licensing: extracted code retains GPL/LGPL and imported notices. Selected new
 standalone files use [As-Is Noncommercial terms](licenses/As-Is-Noncommercial.txt).
 See [license scope](LICENSE.md).
+
+Build with `make image`. For personal provisioning, copy config/example.yaml to
+config/local.yaml, add SSH public keys, and run `make image CONFIG=config/local.yaml`.
+The saved example image has UART root autologin and no configured SSH keys.
+See docs/FLASH.md for operator-only flashing and exact direct readback commands.
