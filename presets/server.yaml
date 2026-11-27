@@ -1,0 +1,32 @@
+# Headless server with the tested peripheral kernel and radios/storage.
+packages:
+- fedora-release
+- fedora-repos
+- fedora-gpg-keys
+- filesystem
+- basesystem
+- systemd
+- systemd-udev
+- dnf5
+- rpm
+- openssh-server
+- NetworkManager
+- ca-certificates
+- chrony
+- bash
+- coreutils
+- util-linux
+- e2fsprogs
+- kmod
+- dracut
+- shadow-utils
+- sudo
+- iproute
+- iputils
+- realtek-firmware
+- wireless-regdb
+- bluez
+- iw
+- alsa-utils
+- usbutils
+- NetworkManager-wifi

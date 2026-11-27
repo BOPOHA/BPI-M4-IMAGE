@@ -1,0 +1,10 @@
+inputs.image.lock.json retains exact Fedora runtime packages. Before building,
+set copr to {owner, project, key_url, key_sha256}, kernel_release to the exact
+published ABI, and project_packages to the complete Server closure. Each RPM
+record needs name, filename, nevra, arch, url, sha256 and origin. Required board
+packages are bpi-m4-board-support, bpi-m4-kernel and bpi-m4-sd-boot.
+Do not include optional Media/devel/SPI packages in the default image.
+Use successful native COPR build results, HTTPS URLs and its pinned repository
+key. The builder downloads hashes and DNF verifies signatures for both origins.
+The output manifest captures the installed inventory and boot payload hashes.
+The empty COPR section deliberately prevents building from unpublished inputs.
