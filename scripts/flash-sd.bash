@@ -49,10 +49,9 @@ verify_readback() {
 }
 
 main() {
-    (( $# == 2 )) || die 'Usage: flash-sd.bash IMAGE DEVICE (or make flash-media DEVICE=/dev/SD)'
-    local image=$1 device=$2 info access=${FLASH_SUDO:-auto}
-    [[ -n $device ]] || die 'Set DEVICE to the whole SD disk, for example: make flash-media DEVICE=/dev/sdb'
-    [[ $access == auto || $access == never ]] || die 'FLASH_SUDO must be auto or never.'
+    (( $# == 2 )) || die 'Usage: flash-sd.bash IMAGE DEVICE'
+    local image=$1 device=$2 info
+    [[ -n $device ]] || die 'Select the whole SD disk manually, for example /dev/sdb'
     image=$(realpath -m -- "$image")
     check_image "$image"
     [[ -b $device ]] || die "Not a block device: $device"

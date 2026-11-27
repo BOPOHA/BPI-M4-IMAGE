@@ -28,10 +28,10 @@ done
 request=$scratch/request.json
 scripts/prepare-image-request.bash --lock inputs.image.lock.json --write-request "$request"
 # Frozen historical UUIDv5 vector: the input lock seed hash used for the saved image.
-# Compare both layout/config and UUID against the previously qualified artifact.
-jq -e --slurpfile baseline docs/IMAGE-BUILD-2026-11-27.json \
+# Compare both layout/config and UUID against the previously validated artifact.
+jq -e --slurpfile baseline docs/validation.json \
   '.config == $baseline[0].config and .lock_sha256 == $baseline[0].input_lock_sha256' "$request" >/dev/null
-pass 'provisioning and UUIDv5 match the qualified image exactly'
+pass 'provisioning and UUIDv5 match the validated image exactly'
 for mutation in '.uart_root_autologin="false"' '.username="bad user"' \
  '.ssh_authorized_keys=["ssh-ed25519 bad\nkey"]' '.root_size_mib=512' '.extra=true' '.root_uuid="invalid"'; do
     jq "$mutation" config/example.json >"$scratch/bad-config.json"
