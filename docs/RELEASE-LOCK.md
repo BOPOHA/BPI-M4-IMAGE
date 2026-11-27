@@ -8,3 +8,16 @@ Use successful native COPR build results, HTTPS URLs and its pinned repository
 key. The builder downloads hashes and DNF verifies signatures for both origins.
 The output manifest captures the installed inventory and boot payload hashes.
 The empty COPR section deliberately prevents building from unpublished inputs.
+
+Refresh from successful native builds without a COPR CLI or source checkout:
+
+```sh
+python3 -m bpi_image.copr_lock 11396974 11396975 11396976
+make check
+make image
+```
+
+The refresh verifies public API success, native chroot, exact RPM identities and
+COPR signatures before updating the lock. Optional devel and Media packages
+remain outside the default image. Fedora refresh must separately review its
+complete runtime closure and pin signed package URLs/hashes.

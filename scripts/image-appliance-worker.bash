@@ -83,7 +83,7 @@ if grep -Ei 'scriptlet failed|install failed' "$report/dnf-install.log"; then di
 rm -rf "$root$scratch"
 dnf --config="$scratch/dnf.conf" --releasever=45 --forcearch=aarch64 \
     --use-host-config --installroot="$root" \
-    --setopt=tsflags=nodocs,noplugins,nocontexts --setopt=localpkg_gpgcheck=1 \
+    --setopt=tsflags=noplugins,nocontexts --setopt=localpkg_gpgcheck=1 \
     --assumeyes install "${project[@]/#/$repo/}" 2>&1 | tee "$report/project-install.log"
 rm -rf "$root$scratch"
 if grep -Ei 'scriptlet failed|install failed' "$report/project-install.log"; then die 'A project RPM scriptlet failed.'; fi
