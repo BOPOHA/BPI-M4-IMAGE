@@ -7,6 +7,7 @@ Applies only to these independently authored files:
   bpi_image/fedora_lock.py
   bpi_image/copr_lock.py
   bpi_image/release_lock.py
+  tests/test_copr_lock.py
   tests/test_release_lock.py
   docs/RELEASE-LOCK.md
   docs/FLASH.md

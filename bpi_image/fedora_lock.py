@@ -3,7 +3,15 @@ import concurrent.futures
 import json
 import re
 import urllib.request
-from .common import ROOT,FEDORA_FPR,write_json
+from pathlib import Path
+ROOT = Path(__file__).absolute().parents[1]
+FEDORA_FPR = '4F50A6114CD5C6976A7F1179655A4B02F577861E'
+
+def write_json(path, value):
+    with path.open('w') as output:
+        json.dump(value, output, indent=4)
+        output.write('\n')
+
 
 def archived_url(package):
     if package.get('signer')!=FEDORA_FPR: raise ValueError('Fedora signer differs')

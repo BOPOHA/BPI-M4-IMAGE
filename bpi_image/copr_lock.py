@@ -5,7 +5,13 @@ import json
 from pathlib import Path
 import subprocess
 import urllib.request
-from .common import ROOT, write_json
+ROOT = Path(__file__).absolute().parents[1]
+
+def write_json(path, value):
+    with path.open('w') as output:
+        json.dump(value, output, indent=4)
+        output.write('\n')
+
 from .release_lock import validate
 
 API='https://copr.fedorainfracloud.org/api_3'
