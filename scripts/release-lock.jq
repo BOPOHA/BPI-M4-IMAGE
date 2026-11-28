@@ -7,7 +7,7 @@ def rpm_record:
   (.filename | type == "string" and test("^[A-Za-z0-9+_.-]+\\.rpm$")) and
   (.nevra | type == "string" and test("^[^[:space:]]+$")) and
   (.arch == "aarch64" or .arch == "noarch") and
-  (.url | https) and (.sha256 | digest);
+  (.url | https);
 require(.schema == 3 and .release == 45 and .arch == "aarch64" and .preset == "server";
         "Expected Fedora 45 aarch64 Server lock") |
 require((.copr | type) == "object" and
@@ -17,7 +17,7 @@ require((.copr | type) == "object" and
         "Published COPR repository and pinned HTTPS key required") |
 require((.packages | type) == "array" and (.packages | length) > 0 and
         (.project_packages | type) == "array"; "Package arrays required") |
-require(all((.packages[], .project_packages[]); rpm_record); "Invalid RPM identity, filename, architecture, URL or hash") |
+require(all((.packages[], .project_packages[]); rpm_record); "Invalid RPM identity, filename, architecture or URL") |
 (.packages + .project_packages) as $all |
 require(($all | map(.nevra) | length) == ($all | map(.nevra) | unique | length) and
         ($all | map(.filename) | length) == ($all | map(.filename) | unique | length);

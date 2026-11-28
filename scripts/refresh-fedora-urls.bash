@@ -28,4 +28,4 @@ validate_lock "$scratch/candidate.json"
 staged=$(mktemp "$(dirname -- "$lock")/.fedora-lock.XXXXXXXX")
 cp -- "$scratch/candidate.json" "$staged"
 mv -- "$staged" "$lock"
-echo 'Fedora locations reviewed; package identities and hashes preserved.'
+echo 'Fedora locations reviewed; package identities preserved.'

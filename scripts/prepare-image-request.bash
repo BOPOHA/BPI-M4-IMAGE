@@ -4,14 +4,12 @@ set -Eeuo pipefail
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 cd "$repo"
 config=config/example.json lock=inputs.image.lock.json output=work/requests/server.json
-preset=server jobs=8 size=null keys='[]'
+size=null keys='[]'
 while (( $# )); do
     case $1 in
         --config) config=${2:?}; shift 2;;
         --lock) lock=${2:?}; shift 2;;
         --write-request) output=${2:?}; shift 2;;
-        --preset) preset=${2:?}; shift 2;;
-        --jobs) jobs=${2:?}; shift 2;;
         --root-size-mib) size=${2:?}; shift 2;;
         --ssh-key)
             key=$(cat -- "${2:?}")
@@ -21,7 +19,7 @@ while (( $# )); do
 done
 [[ -f $config && -f $lock ]] || { echo 'Config JSON and release lock required.' >&2; exit 1; }
 config_json=$(jq -n --slurpfile defaults config/example.json --slurpfile user "$config" \
-    --arg preset "$preset" --argjson jobs "$jobs" --argjson size "$size" --argjson keys "$keys" \
+    --argjson size "$size" --argjson keys "$keys" \
     -f scripts/image-config.jq)
 lock=$(realpath -- "$lock")
 lock_sha=$(sha256sum "$lock" | cut -d ' ' -f1)

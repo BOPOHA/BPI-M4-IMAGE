@@ -3,12 +3,10 @@
 set -Eeuo pipefail
 export LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin
 umask 022
-[[ $EUID == 0 && -d /sysroot/tmp/direct-inputs ]] || { echo 'Run through build-image-direct.bash, not on the host.' >&2; exit 1; }
+[[ $EUID == 0 && -d /sysroot/tmp/direct-inputs ]] || { echo 'Run through build-image, not on the host.' >&2; exit 1; }
 root=/sysroot
 repo=$root/tmp/direct-inputs
 manifest=$repo/manifest.json
-profile=$(jq -r '.config.preset' "$manifest")
-boot_mode=$(jq -r '.boot_mode // "sd"' "$manifest")
 username=$(jq -r '.config.username' "$manifest")
 hostname=$(jq -r '.config.hostname' "$manifest")
 uart=$(jq -r '.config.uart_root_autologin' "$manifest")
@@ -16,8 +14,7 @@ size=$(jq -r '.config.root_size_mib' "$manifest")
 root_uuid=$(jq -r '.layout.root_uuid' "$manifest")
 scratch=$(mktemp -d /tmp/direct-install.XXXXXXXX)
 report=$scratch/report
-boot=$scratch/boot
-mkdir "$report" "$boot"
+mkdir "$report"
 cd "$repo"
 mapfile -t fedora < <(jq -r '.inputs.packages[].filename | "cache/rpms/" + .' "$manifest")
 mapfile -t project < <(jq -r '.project_packages[].path' "$manifest")
@@ -41,7 +38,6 @@ cleanup() {
 trap cleanup EXIT
 mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
 cat /usr/lib/binfmt.d/qemu-aarch64-static.conf >/proc/sys/fs/binfmt_misc/register
-mount_target /dev/sda1 "$boot"
 # RPM 6 needs target bash/sysusers before its first complete transaction.
 # These seven payloads are subsequently installed and owned by the full DNF transaction.
 mkdir -p "$root/etc"
@@ -128,22 +124,14 @@ target /usr/bin/systemctl enable sshd.service NetworkManager.service chronyd.ser
 target /usr/bin/systemctl mask fstrim.timer
 target /usr/bin/systemctl set-default multi-user.target
 printf 'SELINUX=disabled\nSELINUXTYPE=targeted\n' >"$root/etc/selinux/config"
-printf '%s\n' "$profile" >"$root/etc/bpi-m4-profile"
+printf 'server\n' >"$root/etc/bpi-m4-profile"
 {
-    if [[ $boot_mode == spi ]]; then
-        echo 'Banana Pi M4 / Fedora (Server default; optional Media mode)'
-        echo 'Current/next boot: bpi-m4-mode status'
-    else
-        printf 'Banana Pi M4 / Fedora (%s)\n' "$profile"
-    fi
+    echo 'Banana Pi M4 / Fedora (Server default; optional Media mode)'
+    echo 'Current/next boot: bpi-m4-mode status'
     if [[ $uart == true ]]; then echo 'UART ttyS0: automatic root login; root password remains locked.'; fi
     echo 'SSH accepts public keys only; passwords remain locked.'
     printf 'User: %s; passwordless sudo. Initial root: %s MiB.\n' "$username" "$size"
     echo 'SD expansion and key setup: /usr/share/doc/bpi-m4/first-boot.md'
-    if [[ $profile == media ]]; then
-        echo 'Headless media; HDMI firmware activation is manual: bpi-m4-hdmi-start'
-        echo 'Player: openvt -s -w -- bpi-m4-play /path/to/video'
-    fi
 } >"$root/etc/motd"
 jq '{kernel, vendor_media_firmware, native_media_codecs,
      lock_sha256:.input_lock_sha256, onboard_firmware_dependency:.inputs.onboard_dependency,
@@ -155,28 +143,23 @@ target /usr/bin/journalctl --update-catalog
 target /usr/lib/systemd/systemd-update-done
 target /usr/bin/rpm --verifydb
 target /usr/bin/rpm -V "${names[@]}" >"$report/project-rpm-verify.txt"
-if [[ $profile == media ]]; then
-    target /usr/bin/env LD_LIBRARY_PATH=/usr/lib64/bpi-m4-codecs LD_BIND_NOW=1 \
-        /usr/bin/mpv --version >"$report/media-runtime.log"
-fi
 target /usr/bin/rpm -qa --qf '%{NEVRA}\n' | grep -v '^gpg-pubkey-' | sort >"$report/new-packages.txt"
 rm -rf "$root/var/cache/dnf" "$root/var/cache/libdnf5"
 rm -f "$root/var/log/dnf5.log"
-mkdir -p "$boot/bananapi/bpi-m4/linux"
-    target /usr/sbin/bpi-m4-bootctl verify >"$report/boot-verify.txt"
-    release=$(jq -r .kernel.release "$manifest")
-    generation=$root/boot/bpi-m4/$release
-    grep -Fx "DEFAULT $release" "$root/boot/extlinux/extlinux.conf"
-    cp "$root/usr/lib/bpi-m4/kernels/$release/kernel-manifest.json" "$report/kernel-manifest.json"
-    cp "$root/usr/lib/bpi-m4/sd-boot/initramfs-manifest.json" "$report/initramfs-manifest.json"
+target /usr/sbin/bpi-m4-bootctl verify >"$report/boot-verify.txt"
+release=$(jq -r .kernel.release "$manifest")
+generation=$root/boot/bpi-m4/$release
+grep -Fx "DEFAULT $release" "$root/boot/extlinux/extlinux.conf"
+cp "$root/usr/lib/bpi-m4/kernels/$release/kernel-manifest.json" "$report/kernel-manifest.json"
+cp "$root/usr/lib/bpi-m4/sd-boot/initramfs-manifest.json" "$report/initramfs-manifest.json"
 
 
 jq -r '(.inputs.packages[].nevra),(.project_packages[].nevra)' "$manifest" | sort >"$report/expected-packages.txt"
 diff -u "$report/expected-packages.txt" "$report/new-packages.txt" >"$report/packages.diff" || die 'RPM inventory differs from declared inputs.'
-    jq -n --arg Image "$(sha256sum "$generation/Image" | cut -d ' ' -f 1)" \
-        --arg dtb "$(sha256sum "$generation/board.dtb" | cut -d ' ' -f 1)" \
-        --arg initrd "$(sha256sum "$generation/initramfs.img" | cut -d ' ' -f 1)" \
-        --arg config "$(sha256sum "$root/boot/extlinux/extlinux.conf" | cut -d ' ' -f 1)" \
-        '{Image:$Image,"board.dtb":$dtb,"initramfs.img":$initrd,"extlinux.conf":$config}' >"$report/boot-files.json"
-    cmp "$generation/Image" "$root/usr/lib/bpi-m4/kernels/$release/Image"
-    cmp "$generation/board.dtb" "$root/usr/lib/bpi-m4/kernels/$release/board.dtb"
+jq -n --arg Image "$(sha256sum "$generation/Image" | cut -d ' ' -f 1)" \
+    --arg dtb "$(sha256sum "$generation/board.dtb" | cut -d ' ' -f 1)" \
+    --arg initrd "$(sha256sum "$generation/initramfs.img" | cut -d ' ' -f 1)" \
+    --arg config "$(sha256sum "$root/boot/extlinux/extlinux.conf" | cut -d ' ' -f 1)" \
+    '{Image:$Image,"board.dtb":$dtb,"initramfs.img":$initrd,"extlinux.conf":$config}' >"$report/boot-files.json"
+cmp "$generation/Image" "$root/usr/lib/bpi-m4/kernels/$release/Image"
+cmp "$generation/board.dtb" "$root/usr/lib/bpi-m4/kernels/$release/board.dtb"

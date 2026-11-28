@@ -51,15 +51,14 @@ for id in "${builds[@]}"; do
         actual=$(rpm -qp --qf '%{NAME}\t%{VERSION}\t%{RELEASE}\t%{ARCH}' "$scratch/package.rpm")
         [[ $actual == "$name"$'\t'"$version"$'\t'"$rpm_release"$'\t'"$arch" ]] || die 'RPM metadata differs from COPR.'
         nevra=$(rpm -qp --qf '%{NEVRA}' "$scratch/package.rpm")
-        sha=$(sha256sum "$scratch/package.rpm" | cut -d ' ' -f1)
         if [[ $name == bpi-m4-kernel ]]; then
             provides=$(rpm -qp --provides "$scratch/package.rpm")
             release=$(sed -n 's/^kernel-uname-r = //p' <<<"$provides")
         fi
         mv -- "$scratch/package.rpm" "$target"
         jq -n --arg name "$name" --arg filename "$filename" --arg nevra "$nevra" --arg arch "$arch" \
-            --arg url "$url" --arg sha "$sha" --arg origin "copr:$owner/$project" --argjson id "$id" \
-            '{name:$name,filename:$filename,nevra:$nevra,arch:$arch,url:$url,sha256:$sha,origin:$origin,build_id:$id}' >>"$scratch/packages.jsonl"
+            --arg url "$url" --arg origin "copr:$owner/$project" --argjson id "$id" \
+            '{name:$name,filename:$filename,nevra:$nevra,arch:$arch,url:$url,origin:$origin,build_id:$id}' >>"$scratch/packages.jsonl"
     done <"$scratch/rows"
 done
 jq -s . "$scratch/packages.jsonl" >"$scratch/packages.json"

@@ -1939,32 +1939,31 @@
     "schema": 3
   },
   "config": {
-    "arch": "aarch64",
-    "boot_sectors": 524288,
-    "boot_start": 2048,
-    "disk_id": 2973327173,
-    "hostname": "bpi-m4",
-    "jobs": 8,
-    "kernel_profile": "peripherals",
-    "preset": "server",
     "release": 45,
-    "root_sectors": 4194304,
-    "root_size_mib": 2048,
-    "root_start": 526336,
-    "root_uuid": "58de54c8-4a05-528a-9f82-f5393a38a746",
-    "sector_bytes": 512,
-    "ssh_authorized_keys": [],
+    "arch": "aarch64",
+    "preset": "server",
+    "hostname": "bpi-m4",
+    "username": "fedora",
     "uart_root_autologin": true,
-    "username": "fedora"
+    "ssh_authorized_keys": [],
+    "root_size_mib": 2048,
+    "kernel_profile": "peripherals",
+    "sector_bytes": 512,
+    "boot_start": 2048,
+    "boot_sectors": 524288,
+    "root_start": 526336,
+    "root_sectors": 4194304,
+    "disk_id": 2973327173,
+    "root_uuid": "58de54c8-4a05-528a-9f82-f5393a38a746"
   },
   "layout": {
-    "boot_sectors": 524288,
+    "sector_bytes": 512,
     "boot_start": 2048,
-    "disk_id": 2973327173,
-    "root_sectors": 4194304,
+    "boot_sectors": 524288,
     "root_start": 526336,
-    "root_uuid": "58de54c8-4a05-528a-9f82-f5393a38a746",
-    "sector_bytes": 512
+    "root_sectors": 4194304,
+    "disk_id": 2973327173,
+    "root_uuid": "58de54c8-4a05-528a-9f82-f5393a38a746"
   },
   "boot_mode": "spi",
   "input_lock_sha256": "5321fee4dc6d4361227186c9da4d3e1d8f25bc25214ed32e480295ce7d90c94a",
@@ -2302,5 +2301,5 @@
     "output_sha256": "2b326cb15d6f95f5d8ff48f06f372e79fb18bedd8e8abb3a69405878f2ebbbc1",
     "recipe": "source-controlled helper plus locked Fedora aarch64 executable/library closure"
   },
-  "raw_sha256": "a6c657ed2adf1a3bbd686d59b63a3e27c3ab76f42b463878a1ff4e066ce43bb6"
+  "raw_sha256": "5826cc9a12d154440e9fe3e4326470746e5d505c9c7acf6b351ea3562ef46b8d"
 }

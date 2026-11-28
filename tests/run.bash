@@ -30,7 +30,7 @@ scripts/prepare-image-request.bash --lock inputs.image.lock.json --write-request
 # Frozen historical UUIDv5 vector: the input lock seed hash used for the saved image.
 # Compare both layout/config and UUID against the previously validated artifact.
 jq -e --slurpfile baseline docs/validation.json \
-  '.config == $baseline[0].config and .lock_sha256 == $baseline[0].input_lock_sha256' "$request" >/dev/null
+  ' .config == ($baseline[0].config | del(.jobs)) and .lock_sha256 == $baseline[0].input_lock_sha256' "$request" >/dev/null
 pass 'provisioning and UUIDv5 match the validated image exactly'
 for mutation in '.uart_root_autologin="false"' '.username="bad user"' \
  '.ssh_authorized_keys=["ssh-ed25519 bad\nkey"]' '.root_size_mib=512' '.extra=true' '.root_uuid="invalid"'; do
@@ -64,6 +64,29 @@ for state in failed running succeeded; do
     cmp "$lock" "$scratch/original.json"
     pass "COPR $state/$owner cannot replace lock"
 done
+# The lock no longer requires package byte hashes; identity and key pins remain.
+jq 'del(.packages[].sha256, .project_packages[].sha256)' "$lock" >"$scratch/signature-lock.json"
+scripts/validate-release-lock.bash "$scratch/signature-lock.json"
+pass 'signed RPM lock does not require per-package hashes'
+reject ./build-image --boot-mode sd
+reject ./build-image --profile media
+reject scripts/prepare-image-request.bash --jobs 8
+reject scripts/prepare-image-request.bash --preset media
+pass 'removed legacy and unused options are rejected'
+# Exercise real signature checks when the normal signed build cache is available.
+package=$(jq -r '.packages[] | select(.filename | startswith("filesystem-")) | .filename' "$lock")
+if [[ -f cache/rpms/$package && -f cache/keys/fedora-45.asc && -f cache/keys/copr.asc ]]; then
+    source scripts/lib/release.bash
+    mkdir "$scratch/fedora-db" "$scratch/copr-db"
+    rpm --dbpath "$scratch/fedora-db" --import cache/keys/fedora-45.asc
+    rpm --dbpath "$scratch/copr-db" --import cache/keys/copr.asc
+    verify_rpm "$scratch/fedora-db" "cache/rpms/$package"
+    reject verify_rpm "$scratch/copr-db" "cache/rpms/$package"
+    cp "cache/rpms/$package" "$scratch/corrupt.rpm"
+    truncate -s -1 "$scratch/corrupt.rpm"
+    reject verify_rpm "$scratch/fedora-db" "$scratch/corrupt.rpm"
+    pass 'RPM signatures reject wrong signers and damaged payloads'
+fi
 # All flash tests use ordinary files and fabricated device metadata.
 source scripts/flash-sd.bash
 image="$scratch/SD image.raw"

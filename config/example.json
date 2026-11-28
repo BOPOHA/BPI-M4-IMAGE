@@ -6,6 +6,5 @@
   "username": "fedora",
   "uart_root_autologin": true,
   "ssh_authorized_keys": [],
-  "root_size_mib": 2048,
-  "jobs": 8
+  "root_size_mib": 2048
 }
