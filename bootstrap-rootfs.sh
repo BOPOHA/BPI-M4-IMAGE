@@ -68,7 +68,8 @@ dnf_root() {
 dnf_root -y install fedora-release fedora-repos fedora-gpg-keys
 
 dnf_root -y install \
-    bash systemd-sysusers systemd systemd-udev dnf5 NetworkManager chrony sudo shadow-utils e2fsprogs \
+    bash systemd-sysusers systemd systemd-udev dnf5 NetworkManager chrony sudo shadow-utils \
+    util-linux procps-ng coreutils e2fsprogs cloud-utils-growpart \
     bpi-m4-board-support bpi-m4-sd-boot bpi-m4-kernel
 printf 'UUID=%s / ext4 defaults,noatime 0 1\n' \
     "$(blkid -s UUID -o value "${LOOP}p1")" >"$ROOTFS/etc/fstab"
