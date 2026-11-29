@@ -1,9 +1,8 @@
 /cache/
 /work/
 /out/
-/config/authorized_keys
-/config/local.json
-/config/local-*.json
-/config/local.yaml
-/config/local-*.yaml
+/*.img
+/*.raw
 /.idea/
+
+/user-config/

@@ -1,11 +1,12 @@
-Verify the image checksum and select the unmounted whole SD disk manually.
-In your dedicated operator terminal (replace DEVICE and IMAGE):
+# Manual SD flashing
+
+Select the actual unmounted whole SD device yourself. The image builder never
+flashes hardware. In your dedicated operator terminal, replace IMAGE and DEVICE:
 
 ```sh
 sudo dd if=IMAGE of=DEVICE bs=4M oflag=direct conv=fsync,notrunc status=progress
-sudo dd if=DEVICE bs=4M count="$(stat -c %s IMAGE)" iflag=direct,fullblock,count_bytes status=progress | sha256sum
 ```
 
-The readback digest must equal IMAGE.sha256. The agent never runs these commands.
-The retained flash helper performs device/mount/size checks and direct readback;
-it cannot request authentication automatically.
+Wait for successful completion before removing the card. No automatic checksum
+or readback is supplied by this simple workflow. Insert the card into the
+powered-off board and cold boot with the compatible independent SPI loader.

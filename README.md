@@ -1,29 +1,74 @@
 # BPI-M4-IMAGE
 
-Rootless Fedora SD image assembly from signed Fedora/COPR RPMs selected by NEVRA.
-Configuration, lock refresh, assembly and regression checks use Bash and jq;
-Python, Mock and compilers are not required.
+Build a Fedora 45 aarch64 SD image for the original Banana Pi M4 (RTD1395,
+2 GiB), using Fedora base and [vorona/bpi-m4 COPR](https://copr.fedorainfracloud.org/coprs/vorona/bpi-m4/)
+packages. The board needs the compatible independent
+[BPI-M4-SPI loader](https://github.com/BOPOHA/BPI-M4-SPI).
 
-Host: Fedora 45; operator installs dependencies `gnupg2 jq curl rpm libguestfs-tools-c supermin dnf5 qemu-user-static-aarch64 parted util-linux` manually. No sudo/authentication is
-started by build scripts. No sibling checkout or submodule is required.
+Install host tools manually on Fedora:
 
-Run `make help` for build/test targets. `make clean` removes this project's
-products; `make clean-hard` deletes all ignored content, including cache/work/out.
-Preserve useful artifacts outside the checkout first.
+```sh
+sudo dnf install dnf5 rpm util-linux e2fsprogs qemu-user-static-aarch64
+sudo systemctl restart systemd-binfmt
+```
 
-See [boot contract](docs/BOOT-CONTRACT.md) and [source provenance](docs/PROVENANCE.md).
-The locked Server image passed rootless assembly and regression checks.
-See [validation](docs/VALIDATION.md). New image hardware qualification is pending.
+Add public keys and optional configuration under `user-config/`:
 
-Licensing: extracted code retains GPL/LGPL and imported notices. Selected new
-standalone files use [As-Is Noncommercial terms](licenses/As-Is-Noncommercial.txt).
-See [license scope](LICENSE.md).
+```sh
+mkdir -p user-config/home/fedora/.ssh
+cp "$HOME/.ssh/id_ed25519.pub" user-config/home/fedora/.ssh/authorized_keys
+sudo ./bootstrap-rootfs.sh out/fedora-bpi-m4.img
+```
 
-Build with `make image`. For personal provisioning, copy config/example.json to
-config/local.json, add SSH public keys, and run `make image CONFIG=config/local.json`.
-The saved example image has UART root autologin and no configured SSH keys.
-See docs/FLASH.md for operator-only flashing and exact direct readback commands.
+The output file must not already exist. The default image is 1 GiB with one
+ext4 partition starting at 1 MiB. `RELEASE=45`, `IMAGE_SIZE=2G`, `USERNAME=fedora`,
+`SSH_KEY=/path/to/public-key` and `UART_AUTOLOGIN=0` can be set after sudo.
+Architecture is always aarch64. Intel/AMD hosts execute ARM64 scriptlets through
+QEMU binfmt; no kernel or bootloader compilation happens here.
 
-The build verifies trusted RPM signatures and package identities, without a
-separate RPM hash pass. Key trust pins and the output image checksum remain.
-Only Server images for the independent SPI loader are supported.
+`system-config/` contains tracked defaults at their target filesystem paths.
+Only repository definitions are copied before DNF installation. All defaults
+are applied after packages and account creation; optional `user-config/` is
+copied last, overriding defaults and SSH_KEY. No package transaction follows.
+Both directories are resolved relative to the script. Repository URLs use DNF's
+`$releasever`; only Fedora base and the board COPR are enabled during assembly.
+
+```text
+user-config/
+├── etc/hostname
+└── home/fedora/.ssh/authorized_keys
+```
+
+Personal configuration is ignored by Git. Copies preserve modes but discard
+host ownership. The selected user's home ownership and SSH permissions are set
+last, along with NetworkManager connection and sudoers permissions. Use the
+selected USERNAME in home paths. Other files are root-owned unless you arrange
+their ownership. The script generates UUID-based fstab; user-config/etc/fstab
+can override it.
+
+The image uses DHCP Ethernet, SSH public-key login and automatic root UART login
+at 115200 8N1. Root and user passwords are locked; fedora has passwordless sudo.
+Use `nmcli device show end0` over UART to find the address, then connect with
+`ssh fedora@ADDRESS`. Without a supplied public key, initial access is through
+UART. Rebuilt images generate new SSH host keys on first boot. If a known-host
+warning appears, confirm the board's fingerprint over UART before removing the
+old entry with `ssh-keygen -R ADDRESS` on your workstation.
+
+SPI scans partitions for /boot/extlinux/extlinux.conf and derives root identity
+and SD write bounds from the selected partition. Kernel RPM scriptlets populate
+versioned kernel, DTB and initramfs bundles under /boot. The script syncs,
+unmounts and detaches its loop device; physical flashing is manual. See the
+[flashing guide](docs/FLASH.md) and [boot contract](docs/BOOT-CONTRACT.md).
+
+Unused card space stays unallocated. Build with IMAGE_SIZE=2G for more root
+space, or expand partition 1 offline using growpart and resize2fs, keeping its
+start and filesystem UUID unchanged. Fedora and COPR updates use DNF; retain a
+working kernel fallback. SPI updates are separate.
+
+On 2026-11-29, the operator built the image on an Intel host with QEMU and
+confirmed a single-partition board boot, root UART login, Ethernet DHCP and
+SSH login using a public key supplied through user-config. The tested kernel
+was 7.3.5-bpi_m4_fc_p10.r7.ad26b33b92c4. Wi-Fi/Bluetooth firmware is not included
+in this minimal package list; Media and eMMC boot remain unqualified.
+
+See [LICENSE.md](LICENSE.md) for source and package licenses.

@@ -1,0 +1,5 @@
+[bpi-m4]
+name=vorona/bpi-m4
+baseurl=https://download.copr.fedorainfracloud.org/results/vorona/bpi-m4/fedora-$releasever-aarch64/
+enabled=1
+gpgcheck=0
