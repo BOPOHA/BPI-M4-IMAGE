@@ -33,6 +33,10 @@ r8 needs explicit boot options for both expansion steps.
 On-board partition and filesystem growth with explicit r8 test options passed
 on 2026-11-29, producing a 29G root on a 32 GB card. The operator confirmed
 successful image/kernel/resizing tests; read-only SSH inspection found zero
-ext4 errors on the grown root. The recorded boot is Media r8 with explicit
-options; r9 defaults without those options still need separate hardware
-verification. See the [image guide](../README.md).
+ext4 errors on the grown root.
+
+On 2026-11-30, the operator's UART log confirmed a fresh Server r14 boot
+and online growth from a 1 GiB image to a 29G root using the default kernel
+settings, without either explicit expansion option. The log ends at ROM
+restart after shutdown and does not include a completed subsequent boot.
+See the [sanitized UART replay and image guide](../README.md).

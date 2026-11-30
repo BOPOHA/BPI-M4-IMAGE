@@ -1,0 +1,46 @@
+# Condensed build/flash excerpts from operator logs, 2026-11-30.
+# Personal identifiers replaced; /dev/sdX is a placeholder, not a selected disk.
+# Recorded pre-read: 1 MiB. Current Makefile: 64 MiB; effect not yet verified.
+# Animation timing is accelerated; elapsed times below are recorded output.
+
+$ make flash DEVICE=/dev/sdX
+Checking that no-one is using this disk right now ... OK
+Disk /dev/loop0: 1 GiB, 1073741824 bytes, 2097152 sectors
+Created a new DOS (MBR) disklabel.
+/dev/loop0p1: Created a new partition 1 of type 'Linux' and of size 1023 MiB.
+Creating filesystem with 261888 4k blocks and 65536 inodes
+Writing superblocks and filesystem accounting information: done
+
+Updating and loading repositories:
+ Fedora 45 - aarch64 - Updates
+ Fedora 45 - aarch64
+Repositories loaded.
+Installing: fedora-release, fedora-repos, fedora-gpg-keys
+Installing: 9 packages (including dependencies)
+Warning: skipped OpenPGP checks for 9 packages from repositories: fedora, updates
+Complete!
+
+Updating and loading repositories:
+ vorona/bpi-m4
+Repositories loaded.
+Installing: 150 packages
+Total size of inbound packages is 73 MiB.
+Importing OpenPGP key: Fedora (45)
+Importing OpenPGP key: vorona_bpi-m4
+The key was successfully imported.
+Verify package files: 150 packages
+bpi-m4-bootctl: add 7.3.5-bpi_m4_fc_p10.r14.80bb4eeca964 completed
+Complete!
+Created out/fedora-bpi-m4.img; cleanup will unmount partitions and detach the loop device.
+
+# Recorded flash commands; the pre-read is now 64 MiB in the Makefile.
+sudo dd if=/dev/sdX of=/dev/null bs=1M count=1 iflag=direct,fullblock status=none &&
+sudo dd if=out/fedora-bpi-m4.img of=/dev/sdX bs=4M oflag=direct conv=fsync,notrunc status=progress
+1015021568 bytes (1.0 GB, 968 MiB) copied, 14 s, 72.2 MB/s
+1073741824 bytes (1.1 GB, 1.0 GiB) copied, 14.8861 s, 72.1 MB/s
+256+0 records in
+256+0 records out
+$ sync
+
+# A separate later run failed at 12 MiB; the operator's second attempt passed.
+# This recording does not establish a fix for the reader's first-write error.

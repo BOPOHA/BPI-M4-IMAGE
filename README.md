@@ -5,6 +5,21 @@ Build a Fedora 45 aarch64 SD image for the original Banana Pi M4 (RTD1395,
 packages. The board needs the compatible independent
 [BPI-M4-SPI loader](https://github.com/BOPOHA/BPI-M4-SPI).
 
+The boot path is **SPI → SD → Linux**. SPI retains the vendor DDR/FSBL stage
+and runs one U-Boot, which reads extlinux, the kernel, initramfs and DTB from SD
+and starts Linux directly. The SD image does not run a second U-Boot.
+
+The terminal replays are condensed operator logs from 2026-11-30, with
+accelerated timing and personal identifiers removed. Public repository names
+and build revisions are retained.
+
+![UART replay: one U-Boot in SPI loads Linux from SD, Fedora boots, and the SD root expands to 29G](docs/demo/spi-sd-linux.gif)
+
+[Read the UART transcript](docs/demo/spi-sd-linux.txt). This Server r14 example
+shows four CPUs, 1.9 GiB RAM, Ethernet and online SD expansion. Other boot
+messages, including warnings, are omitted; this excerpt ends in the running
+system.
+
 Install host tools manually on Fedora:
 
 ```sh
@@ -152,6 +167,12 @@ Build and flash with one command in the user's dedicated terminal:
 make flash DEVICE=/dev/sdX
 ```
 
+![Build and flash replay: Fedora bootstrap, signed Fedora and COPR packages, a 1 GiB image and the recorded SD write](docs/demo/build-flash.gif)
+
+[Read the build/flash transcript](docs/demo/build-flash.txt). The recorded run
+used a 1 MiB pre-read; today's Makefile uses 64 MiB. A later run still had a
+first-write I/O error; the larger pre-read has not been qualified as a fix.
+
 Replace `/dev/sdX` with the actual SD device. `make flash` requires an explicit
 whole block device, rejects mounted devices/partitions and oversized images,
 and prints the equivalent `sudo dd` command before writing. It builds the
@@ -195,21 +216,22 @@ and capacity supplied by SPI. If `growpart` changes the table but cannot
 refresh the mounted partition size, reboot, then run `resize2fs`. Keep the
 partition start and filesystem UUID unchanged. Expansion is manual.
 
-On 2026-11-29, the operator expanded the root online on a 32 GB SD card using
-Media r8 with explicit test options. Partition 1 kept its start at sector 2048;
-Linux refreshed the partition size, and ext4 grew while `/` remained mounted:
+On 2026-11-30, the operator expanded the root online on a 32 GB SD card using
+Server r14 with the default kernel settings. Partition 1 kept its start at
+sector 2048; Linux refreshed the partition size, and ext4 grew while `/`
+remained mounted:
 
 ```text
 CHANGED: partition=1 start=2048 old: size=2095104 end=2097151 new: size=61140992 end=61143039
 The filesystem on /dev/mmcblk0p1 is now 7642624 (4k) blocks long.
 Filesystem      Size  Used Avail Use% Mounted on
-/dev/mmcblk0p1   29G  501M   27G   2% /
+/dev/mmcblk0p1   29G  346M   28G   2% /
 ```
 
-The native r9 kernels are published. The recorded board test uses Media r8
-with `bpi_m4_sd_cmd18.full_card_write=1 bdev_allow_write_mounted=1`; hardware
-verification of r9 without those arguments remains separate. New r9 images
-need neither option.
+The recorded Server r14 command line contains neither
+`bpi_m4_sd_cmd18.full_card_write=1` nor `bdev_allow_write_mounted=1`.
+Online growth passed using the kernel defaults. Earlier Media r8 growth was
+also tested on 2026-11-29 with both explicit options.
 
 Fedora and COPR updates use DNF; retain a working kernel fallback. SPI updates
 are separate.
