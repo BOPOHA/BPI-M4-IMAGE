@@ -1,0 +1,16 @@
+# BPI-M4 image service defaults; other units follow Fedora presets.
+# Target selection is controlled by the native default.target symlink.
+ignore multi-user.target
+ignore graphical.target
+enable sshd.service
+enable NetworkManager.service
+enable chronyd.service
+enable serial-getty@.service ttyS0
+disable fstrim.timer
+
+# The image uses a normal local account and DNF RPM updates.
+# Remove unused home management, reporting, update notifications and TPM reset.
+disable systemd-homed*.service
+disable systemd-report*.socket
+disable systemd-sysupdate-notify-*.socket
+disable systemd-tpm2-clear.service

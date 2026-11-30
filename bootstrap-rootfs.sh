@@ -7,10 +7,21 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 IMAGE=${1:-out/fedora-bpi-m4.img}
 RELEASE=${RELEASE:-45}
 IMAGE_SIZE=${IMAGE_SIZE:-1G}
-USERNAME=${USERNAME:-fedora}
-SSH_KEY=${SSH_KEY:-}
-UART_AUTOLOGIN=${UART_AUTOLOGIN:-1}
 [[ $EUID == 0 ]] || { echo 'Run manually as root.' >&2; exit 1; }
+# Keep generated host files owned by the user; image filesystem ownership is separate.
+owner="${SUDO_UID:-$(stat -c %u "$SCRIPT_DIR/Makefile")}:${SUDO_GID:-$(stat -c %g "$SCRIPT_DIR/Makefile")}"
+output_dir=$(realpath -m -- "$(dirname -- "$IMAGE")")
+mkdir -p -- "$output_dir"
+repo_out="$SCRIPT_DIR/out"; parent="$output_dir"
+while [[ $parent == "$repo_out" || $parent == "$repo_out/"* ]]; do
+    chown -- "$owner" "$parent"
+    parent=$(dirname -- "$parent")
+done
+if [[ -f $IMAGE && -s $IMAGE ]]; then
+    chown -h -- "$owner" "$IMAGE"
+    printf 'Using existing image: %s\n' "$IMAGE"
+    exit 0
+fi
 # QEMU binfmt is needed for ARM64 scriptlets when building on Intel/AMD.
 if [[ $(uname -m) != aarch64 ]]; then
     if ! grep -q '^enabled$' /proc/sys/fs/binfmt_misc/qemu-aarch64 2>/dev/null; then
@@ -36,9 +47,9 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# Use a new file; do not overwrite an existing image.
-mkdir -p -- "$(dirname -- "$IMAGE")"
+# Create the new image; an existing nonempty image was reused above.
 (set -o noclobber; : >"$IMAGE")
+chown -h -- "$owner" "$IMAGE"
 truncate -s "$IMAGE_SIZE" "$IMAGE"
 LOOP=$(losetup --find --show --partscan "$IMAGE")
 # MBR: one ext4 root partition starting at 1 MiB.
@@ -54,50 +65,42 @@ for path in proc sys dev; do
 done
 mount -t tmpfs tmpfs "$ROOTFS/run"
 
-# Only repository definitions are needed before installing packages.
-mkdir -p "$ROOTFS/etc/yum.repos.d"
-cp -a --no-preserve=ownership "$SCRIPT_DIR/system-config/etc/yum.repos.d/." \
-    "$ROOTFS/etc/yum.repos.d/"
+# Bootstrap the image's standard Fedora repositories and signing keys.
+# reposdir is host-relative here; later transactions use installroot defaults.
+dnf --installroot="$ROOTFS" --releasever="$RELEASE" --forcearch=aarch64 \
+    --setopt=reposdir=/etc/yum.repos.d,/etc/distro.repos.d,/usr/share/dnf5/repos.d \
+    --repo=fedora,updates --setopt=install_weak_deps=False --nogpgcheck \
+    -y install fedora-release fedora-repos fedora-gpg-keys
 
-# DNF initializes the target RPM database during the first installation.
-dnf_root() {
-    dnf --installroot="$ROOTFS" --releasever="$RELEASE" --forcearch=aarch64 \
-        --setopt=reposdir="$ROOTFS/etc/yum.repos.d" --repo=fedora,bpi-m4 \
-        --setopt=install_weak_deps=False --setopt=gpgcheck=0 --setopt='*.gpgcheck=0' "$@"
-}
-dnf_root -y install fedora-release fedora-repos fedora-gpg-keys
+# Fedora configuration comes from its RPMs; add only the board COPR repository.
+install -Dm0644 "$SCRIPT_DIR/system-config/etc/yum.repos.d/bpi-m4.repo" \
+    "$ROOTFS/etc/yum.repos.d/bpi-m4.repo"
 
-dnf_root -y install \
+# Normal image repositories supply their default GPG verification settings.
+dnf --installroot="$ROOTFS" --releasever="$RELEASE" --forcearch=aarch64 \
+    --repo=fedora,updates,bpi-m4 --setopt=install_weak_deps=False -y install \
     bash systemd-sysusers systemd systemd-udev dnf5 NetworkManager chrony sudo shadow-utils \
     util-linux procps-ng coreutils e2fsprogs cloud-utils-growpart \
     bpi-m4-board-support bpi-m4-sd-boot bpi-m4-kernel
 printf 'UUID=%s / ext4 defaults,noatime 0 1\n' \
     "$(blkid -s UUID -o value "${LOOP}p1")" >"$ROOTFS/etc/fstab"
 # Basic Server provisioning; all executable payloads come from RPMs.
-chroot "$ROOTFS" useradd --create-home --groups wheel --shell /bin/bash "$USERNAME"
-chroot "$ROOTFS" usermod --lock "$USERNAME"
+chroot "$ROOTFS" useradd --create-home --groups wheel --shell /bin/bash fedora
+chroot "$ROOTFS" usermod --lock fedora
 chroot "$ROOTFS" usermod --lock root
 # Packages and accounts exist before applying the default configuration.
 cp -a --no-preserve=ownership "$SCRIPT_DIR/system-config/." "$ROOTFS/"
-sed -i "s/@USERNAME@/$USERNAME/g" "$ROOTFS/etc/sudoers.d/10-bpi-m4"
-if [[ $UART_AUTOLOGIN != 1 ]]; then
-    rm -f "$ROOTFS/etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf"
-fi
-install -d -m 0700 "$ROOTFS/home/$USERNAME/.ssh"
-if [[ -n $SSH_KEY ]]; then
-    cp -- "$SSH_KEY" "$ROOTFS/home/$USERNAME/.ssh/authorized_keys"
-fi
+install -d -m 0700 "$ROOTFS/home/fedora/.ssh"
 : >"$ROOTFS/etc/machine-id"
 rm -f "$ROOTFS"/etc/ssh/ssh_host_* "$ROOTFS/var/lib/systemd/random-seed"
-systemctl --root="$ROOTFS" enable sshd NetworkManager chronyd serial-getty@ttyS0.service
-systemctl --root="$ROOTFS" mask fstrim.timer
-systemctl --root="$ROOTFS" set-default multi-user.target
 # Personal files take precedence; no later package transaction overwrites them.
 if [[ -d $SCRIPT_DIR/user-config ]]; then
     cp -a --no-preserve=ownership "$SCRIPT_DIR/user-config/." "$ROOTFS/"
 fi
+# Apply native service policy after user-config so its presets take precedence.
+systemctl --root="$ROOTFS" preset-all
 # Laptop UIDs must not become image ownership; secure SSH and NM files last.
-chroot "$ROOTFS" chown -R "$USERNAME:$USERNAME" "/home/$USERNAME"
+chroot "$ROOTFS" chown -R fedora:fedora /home/fedora
 for ssh_dir in "$ROOTFS"/home/*/.ssh "$ROOTFS/root/.ssh"; do
     [[ -d $ssh_dir ]] || continue
     chmod 0700 "$ssh_dir"

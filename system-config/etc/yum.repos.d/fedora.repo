@@ -1,5 +1,0 @@
-[fedora]
-name=Fedora $releasever aarch64
-metalink=https://mirrors.fedoraproject.org/metalink?repo=fedora-$releasever&arch=aarch64
-enabled=1
-gpgcheck=0
