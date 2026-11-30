@@ -1,46 +1,49 @@
-# Condensed build/flash excerpts from operator logs, 2026-11-30.
-# Personal identifiers replaced; /dev/sdX is a placeholder, not a selected disk.
-# Recorded pre-read: 1 MiB. Current Makefile: 64 MiB; effect not yet verified.
-# Animation timing is accelerated; elapsed times below are recorded output.
+# title: BPI-M4 IMAGE: build and install
+# Run Make as your regular user in your dedicated terminal.
+# Run privileged host commands manually. Output is illustrative.
 
-$ make flash DEVICE=/dev/sdX
-Checking that no-one is using this disk right now ... OK
-Disk /dev/loop0: 1 GiB, 1073741824 bytes, 2097152 sectors
-Created a new DOS (MBR) disklabel.
-/dev/loop0p1: Created a new partition 1 of type 'Linux' and of size 1023 MiB.
-Creating filesystem with 261888 4k blocks and 65536 inodes
-Writing superblocks and filesystem accounting information: done
+# frame: 1/4 Prepare the Fedora host
+sudo dnf install dnf5 rpm util-linux e2fsprogs qemu-user-static-aarch64
+sudo systemctl restart systemd-binfmt
 
-Updating and loading repositories:
- Fedora 45 - aarch64 - Updates
- Fedora 45 - aarch64
-Repositories loaded.
-Installing: fedora-release, fedora-repos, fedora-gpg-keys
-Installing: 9 packages (including dependencies)
-Warning: skipped OpenPGP checks for 9 packages from repositories: fedora, updates
-Complete!
+mkdir -p user-config/home/fedora/.ssh
+cp "$HOME/.ssh/id_ed25519.pub" user-config/home/fedora/.ssh/authorized_keys
 
-Updating and loading repositories:
- vorona/bpi-m4
-Repositories loaded.
-Installing: 150 packages
-Total size of inbound packages is 73 MiB.
-Importing OpenPGP key: Fedora (45)
-Importing OpenPGP key: vorona_bpi-m4
-The key was successfully imported.
-Verify package files: 150 packages
-bpi-m4-bootctl: add 7.3.5-bpi_m4_fc_p10.r14.80bb4eeca964 completed
-Complete!
-Created out/fedora-bpi-m4.img; cleanup will unmount partitions and detach the loop device.
+# Copy only your public key. Keep personal settings in user-config/.
+# The image uses Fedora and published COPR RPMs.
+# It contains no second-stage U-Boot.
 
-# Recorded flash commands; the pre-read is now 64 MiB in the Makefile.
-sudo dd if=/dev/sdX of=/dev/null bs=1M count=1 iflag=direct,fullblock status=none &&
-sudo dd if=out/fedora-bpi-m4.img of=/dev/sdX bs=4M oflag=direct conv=fsync,notrunc status=progress
-1015021568 bytes (1.0 GB, 968 MiB) copied, 14 s, 72.2 MB/s
-1073741824 bytes (1.1 GB, 1.0 GiB) copied, 14.8861 s, 72.1 MB/s
-256+0 records in
-256+0 records out
-$ sync
+# frame: 2/4 Create the SD image
+make build
 
-# A separate later run failed at 12 MiB; the operator's second attempt passed.
-# This recording does not establish a fix for the reader's first-write error.
+# Default: out/fedora-bpi-m4.img, 1 GiB, one ext4 root partition.
+# The builder uses sudo for filesystem preparation.
+# Kernel RPMs create the matching extlinux bundles.
+# A nonempty image is reused. Use a new path for changed settings.
+# See CONFIGURATION.md for service and account settings.
+
+# frame: 3/4 Write and compare the selected card
+lsblk -o NAME,TYPE,SIZE,FSTYPE,MOUNTPOINTS
+# Confirm the actual whole SD device and unmount all its partitions.
+# Replace /dev/sdX below with that selected device.
+make flash DEVICE=/dev/sdX
+sudo cmp -n "$(stat -c %s out/fedora-bpi-m4.img)" out/fedora-bpi-m4.img /dev/sdX
+
+# Wait for successful write and comparison before removing the card.
+# Stop on a read, write, or comparison error. Do not boot a partial image.
+
+# frame: 4/4 Boot the verified image
+# Insert the card into the powered-off BPI-M4 with compatible BOPOHA SPI.
+# Connect UART at 115200 baud, 8N1. Disconnect and reconnect power.
+# SPI U-Boot loads Linux and initramfs. Linux mounts the SD root.
+
+nmcli device show end0
+
+# Connect as fedora with the configured SSH public key.
+# Confirm root is /dev/mmcblk0p1 before manual SD expansion:
+sudo growpart /dev/mmcblk0 1
+sudo resize2fs /dev/mmcblk0p1
+df -h /
+
+# Keep the partition start unchanged.
+# See the COPR guides for updates, kernel fallback, and Media selection.

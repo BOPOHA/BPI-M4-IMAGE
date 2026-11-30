@@ -1,41 +1,42 @@
-# Manual SD flashing
+# Write and verify the SD image
 
-Select the actual unmounted whole SD device yourself. In the user's dedicated
-terminal, replace `/dev/sdX` with that device:
+Select the actual whole SD device. Unmount it and all its partitions.
+The commands below use `/dev/sdX`; replace it with the selected device.
+Do not select a partition or an internal disk.
+
+Run in your dedicated terminal as a regular user:
 
 ```sh
 make flash DEVICE=/dev/sdX
 ```
 
-Run Make as your regular user. The target invokes `sudo ./bootstrap-rootfs.sh`
-(with the selected build settings) and `sudo dd`, so sudo may request
-authentication in your terminal. It automatically builds `out/fedora-bpi-m4.img`
-when missing, or reuses an existing nonempty image, then flashes it. Set `IMAGE=...` to choose another
-image path. Run `make clean` first to rebuild with different configuration.
-`make build` creates the image without flashing.
+The target uses sudo to prepare the image and run `dd`.
+It builds a missing image or reuses an existing nonempty image.
+Use `IMAGE=...` to choose another image path.
+Use `make build` to create the image without writing a card.
 
-The target checks that the device and its partitions are unmounted and that
-the image fits. Immediately before writing, it reads 64 MiB from the selected
-card with uncached I/O to wake the reader. Autosuspend policy is unchanged;
-if this read fails, the write is not started. A successful read does not
-establish reliable writing.
-It prints the equivalent commands:
+The target checks device type, mounts, and image size.
+It reads 64 MiB before writing. A failed read stops the write.
+It prints and runs these commands:
 
 ```sh
 sudo dd if=/dev/sdX of=/dev/null bs=1M count=64 iflag=direct,fullblock status=none &&
 sudo dd if=out/fedora-bpi-m4.img of=/dev/sdX bs=4M oflag=direct conv=fsync,notrunc status=progress
 ```
 
-The user starts the build and flash manually; no reboot is performed.
-Wait for successful completion before removing the card. No automatic checksum or readback is supplied by this simple workflow.
-Insert the card into the powered-off board and cold boot with the compatible
-independent SPI loader.
+Wait for successful completion. The target performs no automatic retry.
+For a readback comparison, run manually after a successful write:
 
-On 2026-11-30, the user tested the Alcor `058f:8468` USB reader. The 1 MiB
-warm-up read passed, but the first image write failed at 12 MiB; a second manual
-attempt completed the 1 GiB image. The host kernel reported `Not Ready` and
-`Unaligned partial completion (resid=64, sector_sz=512)` at sector 24576.
-An insertion-time read also failed near the end of the card. The root cause
-within the card/reader/USB path is unresolved; the warm-up is not a fix.
-No automatic write retry is performed. The pre-flash read was increased to
-64 MiB at the user's request. Its effect on the first-write error is unverified.
+```sh
+sudo cmp -n "$(stat -c %s out/fedora-bpi-m4.img)" out/fedora-bpi-m4.img /dev/sdX
+```
+
+Use the same image and device selected for the write.
+`cmp` returns zero when the image bytes match.
+If a read, write, or comparison fails, stop. Check the card, reader, and kernel errors.
+Do not boot an incomplete image.
+
+Insert the verified card into the powered-off board.
+Use compatible [BOPOHA SPI](https://github.com/BOPOHA/BPI-M4-SPI).
+Connect UART and physically power-cycle the board.
+See [first boot](https://github.com/BOPOHA/BPI-M4-COPR/blob/main/docs/FIRST-BOOT.md).

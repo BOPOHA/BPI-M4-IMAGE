@@ -1,14 +1,16 @@
-Welcome to Fedora on Banana Pi M4.
+Fedora on Banana Pi BPI-M4.
 
-First boot? The default image uses only 1 GiB of your SD card.
-To use the remaining card capacity, run:
+The default SD image has a 1 GiB root partition.
+To use the remaining card capacity, confirm root is /dev/mmcblk0p1.
+Then run these commands on the board:
 
   sudo growpart /dev/mmcblk0 1
   sudo resize2fs /dev/mmcblk0p1
   df -h /
 
-If growpart cannot refresh the mounted partition size, reboot after successful
-partition-table growth, then run resize2fs. Keep the partition start unchanged.
+Keep the partition start unchanged.
+If Linux cannot refresh the partition size, restart after partition growth.
+Then run resize2fs.
 
-Useful commands: lsblk, free -h, df -h, nmcli device status.
-Override this message with user-config/etc/motd when building your image.
+Support commands: lsblk, free -h, df -h, nmcli device status.
+Override this file with user-config/etc/motd before building an image.
