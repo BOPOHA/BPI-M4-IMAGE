@@ -5,7 +5,7 @@ DEVICE ?=
 RELEASE ?= 45
 IMAGE_SIZE ?= 1G
 export IMAGE DEVICE RELEASE IMAGE_SIZE
-.PHONY: help build flash clean
+.PHONY: help build flash test clean
 help:
 	@echo 'make build [IMAGE=out/fedora-bpi-m4.img IMAGE_SIZE=2G]; make flash DEVICE=/dev/sdX; make clean'
 	@echo 'Options: IMAGE (out/fedora-bpi-m4.img), IMAGE_SIZE (1G), RELEASE (45), DEVICE (required for flash).'
@@ -26,6 +26,10 @@ flash: build
 	printf 'Manual SD flash commands (overwrites the selected device):\nsudo dd if=%q of=/dev/null bs=1M count=64 iflag=direct,fullblock status=none &&\nsudo dd if=%q of=%q bs=4M oflag=direct conv=fsync,notrunc status=progress\n' "$$DEVICE" "$$IMAGE" "$$DEVICE"; \
 	sudo dd if="$$DEVICE" of=/dev/null bs=1M count=64 iflag=direct,fullblock status=none; \
 	sudo dd if="$$IMAGE" of="$$DEVICE" bs=4M oflag=direct conv=fsync,notrunc status=progress
+
+test:
+	bash -n bootstrap-rootfs.sh
+	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
 
 clean:
 	rm -rf -- cache work out ./*.img ./*.raw

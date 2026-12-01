@@ -31,6 +31,8 @@ if [[ $(uname -m) != aarch64 ]]; then
 fi
 ROOTFS=$(mktemp -d)
 LOOP=
+TEMP_IMAGE=
+BUILD_COMPLETE=0
 
 cleanup() {
     status=$?
@@ -39,19 +41,40 @@ cleanup() {
     for path in run dev sys proc ''; do
         if mountpoint -q "$ROOTFS/$path"; then umount -R "$ROOTFS/$path" || status=1; fi
     done
-    if [[ -n $LOOP ]]; then losetup -d "$LOOP" || status=1; fi
+    if [[ -n $LOOP ]]; then
+        if losetup -d "$LOOP"; then LOOP=; else status=1; fi
+    fi
     rmdir "$ROOTFS" || status=1
+    if (( status == 0 && BUILD_COMPLETE )); then
+        # Rename only after all mounts and the loop device are released.
+        # A second build must not replace an image that already exists.
+        if sync -f "$TEMP_IMAGE" && mv -nT -- "$TEMP_IMAGE" "$IMAGE" &&
+           [[ ! -e $TEMP_IMAGE ]]; then
+            TEMP_IMAGE=
+            sync -f "$output_dir" || status=1
+            printf 'Created %s.\n' "$IMAGE"
+        else
+            echo 'Could not save the completed image.' >&2
+            status=1
+        fi
+    elif (( status == 0 )); then
+        status=1
+    fi
+    # Keep the file if cleanup could not release its mounts or loop device.
+    if [[ -n $TEMP_IMAGE && -z $LOOP ]] && ! mountpoint -q "$ROOTFS"; then
+        rm -f -- "$TEMP_IMAGE" || status=1
+    fi
     exit "$status"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# Create the new image; an existing nonempty image was reused above.
-(set -o noclobber; : >"$IMAGE")
-chown -h -- "$owner" "$IMAGE"
-truncate -s "$IMAGE_SIZE" "$IMAGE"
-LOOP=$(losetup --find --show --partscan "$IMAGE")
+# Build beside the final image. Failed builds cannot become reusable images.
+TEMP_IMAGE=$(mktemp -- "$IMAGE.XXXXXX.tmp")
+chown -- "$owner" "$TEMP_IMAGE"
+truncate -s "$IMAGE_SIZE" "$TEMP_IMAGE"
+LOOP=$(losetup --find --show --partscan "$TEMP_IMAGE")
 # MBR: one ext4 root partition starting at 1 MiB.
 printf 'label: dos\nstart=2048, type=83\n' | sfdisk "$LOOP"
 partx --update "$LOOP"
@@ -113,5 +136,4 @@ done
 chmod 0440 "$ROOTFS/etc/sudoers.d/10-bpi-m4"
 # Keep only installed files, not downloaded RPMs, in the image.
 rm -rf -- "$ROOTFS/var/cache/dnf" "$ROOTFS/var/cache/libdnf5"
-sync
-printf 'Created %s; cleanup will unmount partitions and detach the loop device.\n' "$IMAGE"
+BUILD_COMPLETE=1

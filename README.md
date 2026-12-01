@@ -48,6 +48,9 @@ Select the actual whole SD device in place of `/dev/sdX`.
 `make build` uses sudo to create the image filesystem.
 `make flash` uses sudo for image preparation and `dd`.
 It builds a missing image and reuses an existing nonempty image.
+A new build uses a `.tmp` file beside the image.
+The builder renames that file only after the build and cleanup succeed.
+Files with a `.tmp` suffix are not reused or written to the SD card.
 Unmount the card and its partitions before writing.
 See [manual flashing and verification](docs/FLASH.md).
 
@@ -77,6 +80,13 @@ Connect UART at 115200 baud, 8N1, and physically power-cycle the board.
 Use `nmcli device show end0` to find the DHCP address.
 Connect by SSH as `fedora` with the configured public key.
 
+BOPOHA SPI sets the Ethernet MAC address from the SD card identity (CID).
+The MAC address stays the same when you use the same card.
+A different card can give the board a different MAC address and DHCP address.
+The MAC address can differ from the address used with BPI-SINOVOIP SPI.
+Check the router's DHCP list or use UART to find the current address.
+Do not publish your MAC address, card CID, or network details in a support report.
+
 - [First boot and SD expansion](https://github.com/BOPOHA/BPI-M4-COPR/blob/main/docs/FIRST-BOOT.md).
 - [Kernel updates and fallback selection](https://github.com/BOPOHA/BPI-M4-COPR/blob/main/docs/KERNEL-UPDATES.md).
 - [Server and Media selection](https://github.com/BOPOHA/BPI-M4-COPR/blob/main/docs/MODES.md).
@@ -87,6 +97,8 @@ Kernel RPM scriptlets create the extlinux bundles.
 The builder installs Fedora repository keys, then uses Fedora and COPR GPG policy
 for normal package installation. Check repository changes in `bootstrap-rootfs.sh`.
 
+Run `make test` to check image cleanup without root commands or loop devices.
+Remove an image from a failed build before you use this builder version.
 Use a new image path or `make clean` after configuration changes.
 `make clean` removes `cache/`, `work/`, `out/`, and root-level `.img`/`.raw` files.
 Keep private images and captures elsewhere. Personal configuration is not removed.

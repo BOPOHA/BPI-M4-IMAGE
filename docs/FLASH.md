@@ -12,6 +12,8 @@ make flash DEVICE=/dev/sdX
 
 The target uses sudo to prepare the image and run `dd`.
 It builds a missing image or reuses an existing nonempty image.
+A new build uses a `.tmp` file. The final image appears only after the build,
+unmount, and loop-device cleanup succeed. Failed temporary files are not reused.
 Use `IMAGE=...` to choose another image path.
 Use `make build` to create the image without writing a card.
 
