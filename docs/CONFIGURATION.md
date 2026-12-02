@@ -53,6 +53,17 @@ The builder applies `systemctl --root=... preset-all` after both configuration t
 Use a preset with a lower-numbered filename in `user-config/etc/systemd/system-preset/` to override
 service enable or disable rules.
 
+## Optional packages
+
+Set `EXTRA_PACKAGES` to a space-separated list of RPM package names.
+Use `bpi-m4-meta-xfce` for an Xfce Wayland desktop and Media boot.
+The selected desktop RPM supplies the image setup helper and service preset.
+No desktop packages are added to the default Server image.
+
+```sh
+make build IMAGE=out/desktop.img IMAGE_SIZE=8G EXTRA_PACKAGES=bpi-m4-meta-xfce
+```
+
 ## Filesystem and rebuild
 
 The builder creates an fstab entry with the new filesystem UUID.

@@ -64,6 +64,7 @@ and condensed example output. It does not record a hardware test.
 | `IMAGE` | `out/fedora-bpi-m4.img` | Image path. |
 | `IMAGE_SIZE` | `1G` | Size of a new image. |
 | `RELEASE` | `45` | Fedora release. |
+| `EXTRA_PACKAGES` | Empty | Additional RPM package names. |
 | `DEVICE` | Required for flashing. | Whole SD block device. |
 
 Example for a new 2 GiB image:
@@ -72,6 +73,21 @@ Example for a new 2 GiB image:
 make build IMAGE=out/fedora-bpi-m4-2g.img IMAGE_SIZE=2G
 make flash IMAGE=out/fedora-bpi-m4-2g.img DEVICE=/dev/sdX
 ```
+
+## Xfce desktop image
+
+After COPR publishes `bpi-m4-meta-xfce`, run:
+
+```sh
+make build IMAGE=out/fedora-bpi-m4-xfce.img IMAGE_SIZE=8G EXTRA_PACKAGES=bpi-m4-meta-xfce
+```
+
+The optional metapackage supplies Xfce, Labwc, audio, Falkon, and desktop startup.
+Its setup helper downloads checked firmware directly from the vendor and selects
+Media. The builder applies the desktop preset after it creates `fedora`.
+The desktop starts without a login prompt. It uses software rendering.
+This image contains downloaded vendor firmware. COPR RPMs contain no firmware blob.
+See [desktop installation and support](https://github.com/BOPOHA/BPI-M4-COPR/blob/main/docs/DESKTOP.md).
 
 ## First boot and maintenance
 

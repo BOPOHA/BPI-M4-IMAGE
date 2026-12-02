@@ -7,6 +7,21 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 IMAGE=${1:-out/fedora-bpi-m4.img}
 RELEASE=${RELEASE:-45}
 IMAGE_SIZE=${IMAGE_SIZE:-1G}
+parse_extra_packages() {
+    extra_packages=()
+    [[ ${EXTRA_PACKAGES:-} != *$'\n'* && ${EXTRA_PACKAGES:-} != *$'\r'* ]] || {
+        echo 'EXTRA_PACKAGES must be one line of package names.' >&2
+        exit 2
+    }
+    read -r -a extra_packages <<<"${EXTRA_PACKAGES:-}"
+    for package in "${extra_packages[@]}"; do
+        [[ $package =~ ^[[:alnum:]][[:alnum:]_.+-]*$ ]] || {
+            echo 'EXTRA_PACKAGES must contain package names, without options or paths.' >&2
+            exit 2
+        }
+    done
+}
+parse_extra_packages
 [[ $EUID == 0 ]] || { echo 'Run manually as root.' >&2; exit 1; }
 # Keep generated host files owned by the user; image filesystem ownership is separate.
 owner="${SUDO_UID:-$(stat -c %u "$SCRIPT_DIR/Makefile")}:${SUDO_GID:-$(stat -c %g "$SCRIPT_DIR/Makefile")}"
@@ -104,13 +119,17 @@ dnf --installroot="$ROOTFS" --releasever="$RELEASE" --forcearch=aarch64 \
     --repo=fedora,updates,bpi-m4 --setopt=install_weak_deps=False -y install \
     bash systemd-sysusers systemd systemd-udev dnf5 NetworkManager chrony sudo shadow-utils \
     util-linux procps-ng coreutils e2fsprogs cloud-utils-growpart \
-    bpi-m4-board-support bpi-m4-sd-boot bpi-m4-kernel
+    bpi-m4-board-support bpi-m4-sd-boot bpi-m4-kernel "${extra_packages[@]}"
 printf 'UUID=%s / ext4 defaults,noatime 0 1\n' \
     "$(blkid -s UUID -o value "${LOOP}p1")" >"$ROOTFS/etc/fstab"
 # Basic Server provisioning; all executable payloads come from RPMs.
 chroot "$ROOTFS" useradd --create-home --groups wheel --shell /bin/bash fedora
 chroot "$ROOTFS" usermod --lock fedora
 chroot "$ROOTFS" usermod --lock root
+# The optional desktop RPM supplies its image setup procedure.
+if [[ -x $ROOTFS/usr/libexec/bpi-m4-image-setup ]]; then
+    "$ROOTFS/usr/libexec/bpi-m4-image-setup" "$ROOTFS"
+fi
 # Packages and accounts exist before applying the default configuration.
 cp -a --no-preserve=ownership "$SCRIPT_DIR/system-config/." "$ROOTFS/"
 install -d -m 0700 "$ROOTFS/home/fedora/.ssh"

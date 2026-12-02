@@ -4,14 +4,15 @@ IMAGE ?= out/fedora-bpi-m4.img
 DEVICE ?=
 RELEASE ?= 45
 IMAGE_SIZE ?= 1G
-export IMAGE DEVICE RELEASE IMAGE_SIZE
+EXTRA_PACKAGES ?=
+export IMAGE DEVICE RELEASE IMAGE_SIZE EXTRA_PACKAGES
 .PHONY: help build flash test clean
 help:
 	@echo 'make build [IMAGE=out/fedora-bpi-m4.img IMAGE_SIZE=2G]; make flash DEVICE=/dev/sdX; make clean'
-	@echo 'Options: IMAGE (out/fedora-bpi-m4.img), IMAGE_SIZE (1G), RELEASE (45), DEVICE (required for flash).'
+	@echo 'Options: IMAGE (out/fedora-bpi-m4.img), IMAGE_SIZE (1G), RELEASE (45), EXTRA_PACKAGES (optional), DEVICE (required for flash).'
 	@echo 'Configure the OS through system-config/ and user-config/. Run make as your user.'
 build:
-	@sudo env RELEASE="$$RELEASE" IMAGE_SIZE="$$IMAGE_SIZE" ./bootstrap-rootfs.sh "$$IMAGE"
+	@sudo env RELEASE="$$RELEASE" IMAGE_SIZE="$$IMAGE_SIZE" EXTRA_PACKAGES="$$EXTRA_PACKAGES" ./bootstrap-rootfs.sh "$$IMAGE"
 flash: build
 	@set -euo pipefail; \
 	[[ -n $$DEVICE ]] || { echo 'Usage: make flash DEVICE=/dev/sdX [IMAGE=out/fedora-bpi-m4.img]' >&2; exit 2; }; \
