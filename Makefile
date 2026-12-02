@@ -33,4 +33,4 @@ test:
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
 
 clean:
-	rm -rf -- cache work out ./*.img ./*.raw
+	rm -rf -- out ./*.img ./*.raw ./*.tmp .pytest_cache

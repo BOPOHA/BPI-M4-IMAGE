@@ -32,8 +32,10 @@ cp "$HOME/.ssh/id_ed25519.pub" user-config/home/fedora/.ssh/authorized_keys
 
 Copy only the public key. `user-config/` overrides the native files in
 `system-config/`. See [configuration](docs/CONFIGURATION.md).
-The default account is `fedora` with SSH key login.
-UART root autologin and passwordless sudo are enabled by the default configuration.
+The default account is `fedora`. SSH key login works only after you add a
+public key. Without a key, use the UART root autologin.
+The default configuration also enables passwordless sudo for `wheel`.
+SELinux is disabled in this bring-up image; it is not a hardened baseline.
 
 ## Build and write the SD card
 
@@ -103,7 +105,19 @@ for normal package installation. Check repository changes in `bootstrap-rootfs.s
 
 Run `make test` to check package arguments and image cleanup without root access.
 Use a new image path or `make clean` after configuration changes.
-`make clean` removes `cache/`, `work/`, `out/`, and root-level `.img`/`.raw` files.
+`make clean` removes `out/`, root-level `.img`/`.raw`/`.tmp` files, and
+`.pytest_cache`.
 Keep private images and captures elsewhere. Personal configuration is not removed.
+
+## Repositories
+
+| Repository | Product |
+| --- | --- |
+| [COPR](https://github.com/BOPOHA/BPI-M4-COPR) | Kernel, initramfs, board support, and optional Media packages. |
+| [IMAGE](https://github.com/BOPOHA/BPI-M4-IMAGE) | Fedora SD image from published RPMs. |
+| [SPI](https://github.com/BOPOHA/BPI-M4-SPI) | SPI firmware and programming instructions. |
+| [SPI-tools](https://github.com/BOPOHA/BPI-M4-SPI-tools) | Static SPI updater. |
+| [SPI-recovery](https://github.com/BOPOHA/BPI-M4-SPI-recovery) | USB SPI recovery tool for the host computer. |
+| [binaries](https://github.com/BOPOHA/BPI-M4-binaries) | Vendor recovery inputs and source records. |
 
 See [LICENSE.md](LICENSE.md). Package licenses remain in RPM metadata and the image.

@@ -50,7 +50,8 @@ EOF
 Use other native files in `user-config/etc/` to change hostname, services,
 network settings, sudo policy, or SELinux settings.
 The builder applies `systemctl --root=... preset-all` after both configuration trees.
-Use a preset with a lower-numbered filename in `user-config/etc/systemd/system-preset/` to override
+Use a lexicographically earlier preset filename, for example
+`00-00-local.preset`, in `user-config/etc/systemd/system-preset/` to override
 service enable or disable rules.
 
 ## Optional packages

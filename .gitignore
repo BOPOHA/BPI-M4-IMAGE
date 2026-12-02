@@ -1,9 +1,10 @@
-/cache/
-/work/
 /out/
-/*.img
-/*.raw
+*.img
+*.raw
+*.tmp
 /.idea/
+__pycache__/
+*.pyc
+.pytest_cache/
 
-/user-config/
 /user-*/

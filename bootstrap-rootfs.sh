@@ -2,7 +2,8 @@
 set -euo pipefail
 
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Run manually as root on Fedora. Builds an aarch64 Fedora/BPI-M4 SD image.
+# Build through make as your user, or run manually as root on Fedora.
+# Builds an aarch64 Fedora/BPI-M4 SD image.
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 IMAGE=${1:-out/fedora-bpi-m4.img}
 RELEASE=${RELEASE:-45}
@@ -22,7 +23,7 @@ parse_extra_packages() {
     done
 }
 parse_extra_packages
-[[ $EUID == 0 ]] || { echo 'Run manually as root.' >&2; exit 1; }
+[[ $EUID == 0 ]] || { echo 'Run through make or as root.' >&2; exit 1; }
 # Keep generated host files owned by the user; image filesystem ownership is separate.
 owner="${SUDO_UID:-$(stat -c %u "$SCRIPT_DIR/Makefile")}:${SUDO_GID:-$(stat -c %g "$SCRIPT_DIR/Makefile")}"
 output_dir=$(realpath -m -- "$(dirname -- "$IMAGE")")
@@ -53,9 +54,10 @@ cleanup() {
     status=$?
     trap - EXIT
     sync || status=1
-    for path in run dev sys proc ''; do
+    for path in run dev sys proc; do
         if mountpoint -q "$ROOTFS/$path"; then umount -R "$ROOTFS/$path" || status=1; fi
     done
+    if mountpoint -q "$ROOTFS"; then umount "$ROOTFS" || status=1; fi
     if [[ -n $LOOP ]]; then
         if losetup -d "$LOOP"; then LOOP=; else status=1; fi
     fi
