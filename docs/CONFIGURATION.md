@@ -57,12 +57,8 @@ service enable or disable rules.
 
 Set `EXTRA_PACKAGES` to a space-separated list of RPM package names.
 Use `bpi-m4-meta-xfce` for an Xfce Wayland desktop and Media boot.
-The selected desktop RPM supplies the image setup helper and service preset.
-No desktop packages are added to the default Server image.
-
-```sh
-make build IMAGE=out/desktop.img IMAGE_SIZE=8G EXTRA_PACKAGES=bpi-m4-meta-xfce
-```
+The default Server image has no desktop packages.
+See [desktop image instructions](../README.md#xfce-desktop-image).
 
 ## Filesystem and rebuild
 

@@ -54,11 +54,6 @@ Files with a `.tmp` suffix are not reused or written to the SD card.
 Unmount the card and its partitions before writing.
 See [manual flashing and verification](docs/FLASH.md).
 
-![Build and SD installation instructions](docs/demo/build-flash.svg)
-
-[Copyable commands](docs/demo/build-flash.txt). The animation shows instructions
-and condensed example output. It does not record a hardware test.
-
 | Option | Default | Purpose |
 | --- | --- | --- |
 | `IMAGE` | `out/fedora-bpi-m4.img` | Image path. |
@@ -67,16 +62,9 @@ and condensed example output. It does not record a hardware test.
 | `EXTRA_PACKAGES` | Empty | Additional RPM package names. |
 | `DEVICE` | Required for flashing. | Whole SD block device. |
 
-Example for a new 2 GiB image:
-
-```sh
-make build IMAGE=out/fedora-bpi-m4-2g.img IMAGE_SIZE=2G
-make flash IMAGE=out/fedora-bpi-m4-2g.img DEVICE=/dev/sdX
-```
-
 ## Xfce desktop image
 
-After COPR publishes `bpi-m4-meta-xfce`, run:
+Install the optional desktop in a new image:
 
 ```sh
 make build IMAGE=out/fedora-bpi-m4-xfce.img IMAGE_SIZE=8G EXTRA_PACKAGES=bpi-m4-meta-xfce
@@ -113,8 +101,7 @@ Kernel RPM scriptlets create the extlinux bundles.
 The builder installs Fedora repository keys, then uses Fedora and COPR GPG policy
 for normal package installation. Check repository changes in `bootstrap-rootfs.sh`.
 
-Run `make test` to check image cleanup without root commands or loop devices.
-Remove an image from a failed build before you use this builder version.
+Run `make test` to check package arguments and image cleanup without root access.
 Use a new image path or `make clean` after configuration changes.
 `make clean` removes `cache/`, `work/`, `out/`, and root-level `.img`/`.raw` files.
 Keep private images and captures elsewhere. Personal configuration is not removed.
